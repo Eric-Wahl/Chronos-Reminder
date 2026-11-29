@@ -13,6 +13,7 @@ import { CreateReminderPage } from "./pages/CreateReminderPage";
 import { ReminderDetailsPage } from "./pages/ReminderDetailsPage";
 import { DontForgetMePage } from "./pages/DontForgetMePage";
 import { DayPlannerPage } from "./pages/DayPlannerPage";
+import { RoutinesPage } from "./pages/RoutinesPage";
 import { AccountPage } from "./pages/AccountPage";
 import { APIKeysPage } from "./pages/APIKeysPage";
 import { OAuthCallbackPage } from "./pages/OAuthCallbackPage";
@@ -124,6 +125,17 @@ function AppRoutes() {
       />
 
       {/* Protected route: Day Planner page requires authentication */}
+      <Route
+        path={ROUTES.ROUTINES.path}
+        element={
+          isAuthenticated ? (
+            <RoutinesPage />
+          ) : (
+            <Navigate to={ROUTES.HOME.path} replace />
+          )
+        }
+      />
+
       <Route
         path={ROUTES.DAY_PLANNER.path}
         element={

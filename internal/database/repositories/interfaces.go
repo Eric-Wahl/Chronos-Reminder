@@ -121,6 +121,33 @@ type DFMItemRepository interface {
 	DeleteByNoteID(noteID uuid.UUID) error
 }
 
+// RoutineRepository interface defines operations for routines and their history
+type RoutineRepository interface {
+	Create(routine *models.Routine) error
+	GetByID(id uuid.UUID) (*models.Routine, error)
+	GetByAccountID(accountID uuid.UUID) ([]models.Routine, error)
+	CountActiveByAccountID(accountID uuid.UUID) (int64, error)
+	SaveWithSlots(routine *models.Routine, save []models.RoutineSlot, deleteIDs []uuid.UUID) error
+	SaveState(routine *models.Routine, pause *models.RoutinePause, deletePause bool) error
+	Delete(id uuid.UUID) error
+	GetLogs(accountID uuid.UUID, from, to string) ([]models.RoutineLog, error)
+	GetExcusedLogs(accountID uuid.UUID, from, to string) ([]models.RoutineLog, error)
+	UpsertLogs(logs ...*models.RoutineLog) error
+	DeleteLog(slotID uuid.UUID, day string) error
+	GetGlobalPauses(accountID uuid.UUID) ([]models.RoutineGlobalPause, error)
+	SaveGlobalPauses(save []models.RoutineGlobalPause, deleteIDs []uuid.UUID) error
+	GetNotifiableAccountIDs(sinceDay string) ([]uuid.UUID, error)
+	ClaimDelivery(delivery *models.RoutineDelivery) (bool, error)
+	ReleaseDelivery(slotID uuid.UUID, day string, dueAt time.Time) error
+	HasDelivery(slotID uuid.UUID, day string) (bool, error)
+	PurgeDeliveries(before time.Time) error
+	GetSettings(accountID uuid.UUID) (models.RoutineSettings, error)
+	SavePreferences(settings models.RoutineSettings) error
+	ClaimSummary(accountID uuid.UUID, day string) (bool, error)
+	ReleaseSummary(accountID uuid.UUID, day string) error
+	RaiseBestStreak(accountID uuid.UUID, best int) error
+}
+
 // PlannerItemRepository interface defines operations for "Day Planner" items
 type PlannerItemRepository interface {
 	Create(item *models.PlannerItem) error
@@ -154,6 +181,7 @@ type FcmTokenRepository interface {
 	GetByAccountID(accountID uuid.UUID) ([]models.FcmToken, error)
 	DeleteByToken(token string) error
 	DeleteByAccountAndDevice(accountID uuid.UUID, deviceID string) error
+	UpdateStatus(accountID uuid.UUID, token string, routinesEnabled bool) error
 }
 
 // PasswordResetRepository interface defines operations for password reset data

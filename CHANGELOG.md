@@ -2,6 +2,32 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.4.0] - 29/11/2026
+
+### Major additions
+
+- **Routines**: a new web & Android module to help small habits take hold — brushing your teeth every night, vacuuming on Mondays and Thursdays, something on the 15th of each month. Gentle hints, no pressure. There is no Discord bot command for it.
+  - Daily, weekly (chosen weekdays) or monthly routines, each with one or several schedules (e.g. charge your watch on Sunday at 20:00 and on Wednesday at 21:00).
+  - Answer with Done, Skip or Later, and correct the last 7 days. A routine day ends at 4 AM, so a late-night answer still counts for the evening before.
+  - Missed weekly and monthly routines can be caught up for a limited time.
+  - Exceptional skip for emergencies or travel: it validates a routine without doing it, requires a reason, and is limited to 4 days per 30 days.
+  - Pause one routine, or everything at once for your holidays, with an optional date to resume automatically.
+  - A routines calendar with day, week and month views.
+- **Routine notifications** (Android app): answer straight from the notification, with "All done" when several routines share the same time. "Later" offers 15 minutes, 3 hours or tonight. Answering on one device or on the web clears the notification on the others. Routines can also be used without any notification.
+- **Daily recap**: an optional end-of-day notification, at 21:30 by default, to check off what is left.
+- **Progress, streaks and badges**: daily and weekly progress rings, a streak of weeks reaching 80% of your routines, and badges for 1, 4, 12, 26 and 52 weeks in a row. It can all be turned off.
+
+### Minor additions
+
+- Android app: Routines joins the bottom bar, and your account moves to an icon at the top of the screen.
+- Android app: home screen shortcuts to Routines and the Day Planner.
+- Android app: routines can be consulted and answered offline; answers are sent once the connection is back.
+
+### Fixes
+
+- Fixed Day Planner items being deleted when two accounts were merged (for example when linking Discord).
+- Fixed merging accounts failing entirely when the account with an email address was merged into one without it.
+
 ## [1.3.2] - 26/10/2026
 
 ### Minor additions

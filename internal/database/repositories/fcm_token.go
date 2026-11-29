@@ -3,6 +3,7 @@ package repositories
 import (
 	"fmt"
 	"log"
+	"time"
 
 	"github.com/ericp/chronos-bot-reminder/internal/database/models"
 	"github.com/google/uuid"
@@ -78,4 +79,11 @@ func (r *FcmTokenRepositoryImpl) DeleteByAccountAndDevice(accountID uuid.UUID, d
 		return fmt.Errorf("failed to delete FCM token: %w", err)
 	}
 	return nil
+}
+
+// UpdateStatus stores what a device reports about routine notifications
+func (r *FcmTokenRepositoryImpl) UpdateStatus(accountID uuid.UUID, token string, routinesEnabled bool) error {
+	return r.db.Model(&models.FcmToken{}).
+		Where("account_id = ? AND token = ?", accountID, token).
+		Updates(map[string]interface{}{"routines_enabled": routinesEnabled, "status_reported_at": time.Now()}).Error
 }

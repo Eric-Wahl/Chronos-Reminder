@@ -6,4 +6,10 @@ const (
 	MaxRemindersPerAccount    = 100
 	MaxDFMItemsPerNote        = 100
 	MaxPlannerItemsPerAccount = 100
+	MaxRoutinesPerAccount     = 50
+	MaxSlotsPerRoutine        = 10
+	// Exceptions are counted in days, not occurrences: a trip takes out every
+	// routine of the day at once
+	MaxRoutineExceptionDays    = 4
+	RoutineExceptionWindowDays = 30
 )

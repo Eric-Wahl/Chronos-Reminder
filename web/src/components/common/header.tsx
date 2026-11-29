@@ -308,7 +308,7 @@ export function Header() {
             {/* Static container with enhanced glassmorphism */}
             <div
               className="border border-black/10 dark:border-white/5 rounded-xl shadow-2xl
-              py-6 px-8 flex gap-12 min-w-fit overflow-hidden h-52 pointer-events-auto bg-white/50 dark:bg-black/0"
+              py-6 px-8 flex gap-12 min-w-fit overflow-hidden h-64 pointer-events-auto bg-white/50 dark:bg-black/0"
             >
               {/* Content wrapper that animates - key added to force re-render */}
               <div

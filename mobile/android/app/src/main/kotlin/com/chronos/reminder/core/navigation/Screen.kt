@@ -41,6 +41,13 @@ sealed interface Screen {
     data object DayPlanner : Screen
 
     @Serializable
+    data object Routines : Screen
+
+    // A null id creates a new routine
+    @Serializable
+    data class RoutineForm(val routineId: String? = null) : Screen
+
+    @Serializable
     data object Account : Screen
 
     @Serializable

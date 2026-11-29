@@ -17,15 +17,16 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CalendarToday
 import androidx.compose.material.icons.filled.Checklist
 import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material.icons.filled.Repeat
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.sp
@@ -66,6 +67,9 @@ import com.chronos.reminder.core.ui.theme.ForegroundMain
 import com.chronos.reminder.core.ui.theme.ForegroundMuted
 import com.chronos.reminder.dfm.ui.DfmScreen
 import com.chronos.reminder.home.ui.HomeScreen
+import com.chronos.reminder.core.ui.components.LocalOpenAccount
+import com.chronos.reminder.routines.ui.RoutineFormScreen
+import com.chronos.reminder.routines.ui.RoutinesScreen
 import com.chronos.reminder.planner.ui.PlannerScreen
 import com.chronos.reminder.reminders.ui.create.CreateReminderScreen
 import com.chronos.reminder.reminders.ui.detail.ReminderDetailScreen
@@ -82,7 +86,7 @@ private val bottomNavItems = listOf(
     BottomNavItem(Screen.Reminders, Icons.Default.Schedule, R.string.nav_reminders),
     BottomNavItem(Screen.Dfm, Icons.Default.Checklist, R.string.nav_dfm),
     BottomNavItem(Screen.DayPlanner, Icons.Default.CalendarToday, R.string.nav_day_planner),
-    BottomNavItem(Screen.Account, Icons.Default.Person, R.string.nav_account),
+    BottomNavItem(Screen.Routines, Icons.Default.Repeat, R.string.nav_routines),
 )
 
 // Hourglass-sand animation:
@@ -128,6 +132,8 @@ fun ChronosNavGraph(
     isOnline: Boolean,
     pendingReminderId: String?,
     onPendingReminderConsumed: () -> Unit,
+    pendingOpenRoutines: Boolean = false,
+    onPendingOpenRoutinesConsumed: () -> Unit = {},
     pendingDiscordLinkCode: String? = null,
     onPendingDiscordLinkConsumed: () -> Unit = {},
     onDiscordUnconfigured: () -> Unit,
@@ -173,6 +179,28 @@ fun ChronosNavGraph(
     val currentDestination = backStackEntry?.destination
     val isTopLevel = bottomNavItems.any { item ->
         currentDestination?.hasRoute(item.route::class) == true
+    }
+
+    val openAccount: (() -> Unit)? = if (uiState.isLoggedIn) {
+        { navController.navigate(Screen.Account) { launchSingleTop = true } }
+    } else {
+        null
+    }
+
+    // Switching tabs keeps each tab's own state
+    fun openTab(route: Screen) {
+        navController.navigate(route) {
+            popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+            launchSingleTop = true
+            restoreState = true
+        }
+    }
+
+    LaunchedEffect(pendingOpenRoutines, uiState.isLoggedIn) {
+        if (pendingOpenRoutines && uiState.isLoggedIn) {
+            openTab(Screen.Routines)
+            onPendingOpenRoutinesConsumed()
+        }
     }
 
     Scaffold(
@@ -229,6 +257,7 @@ fun ChronosNavGraph(
             }
         },
     ) { padding ->
+        CompositionLocalProvider(LocalOpenAccount provides openAccount) {
         NavHost(
             navController = navController,
             startDestination = if (uiState.isLoggedIn) Screen.MainGraph else Screen.AuthGraph,
@@ -297,27 +326,12 @@ fun ChronosNavGraph(
                 composable<Screen.Home> {
                     HomeScreen(
                         onCreateReminder = { navController.navigate(Screen.CreateReminder) },
-                        onOpenReminders = {
-                            navController.navigate(Screen.Reminders) {
-                                popUpTo(navController.graph.findStartDestination().id) { saveState = true }
-                                launchSingleTop = true
-                                restoreState = true
-                            }
-                        },
-                        onOpenDfm = {
-                            navController.navigate(Screen.Dfm) {
-                                popUpTo(navController.graph.findStartDestination().id) { saveState = true }
-                                launchSingleTop = true
-                                restoreState = true
-                            }
-                        },
-                        onOpenAccount = {
-                            navController.navigate(Screen.Account) {
-                                popUpTo(navController.graph.findStartDestination().id) { saveState = true }
-                                launchSingleTop = true
-                                restoreState = true
-                            }
-                        },
+                        onOpenRoutines = { openTab(Screen.Routines) },
+                        onOpenDayPlanner = { openTab(Screen.DayPlanner) },
+                        onOpenReminders = { openTab(Screen.Reminders) },
+                        onOpenDfm = { openTab(Screen.Dfm) },
+                        // Not a tab: it opens on top, with a back arrow
+                        onOpenAccount = { openAccount?.invoke() },
                     )
                 }
                 composable<Screen.Reminders> { backStackEntry ->
@@ -348,8 +362,18 @@ fun ChronosNavGraph(
                 composable<Screen.DayPlanner> {
                     PlannerScreen()
                 }
+                composable<Screen.Routines> {
+                    RoutinesScreen(
+                        onCreateRoutine = { navController.navigate(Screen.RoutineForm()) },
+                        onEditRoutine = { id -> navController.navigate(Screen.RoutineForm(id)) },
+                    )
+                }
+                composable<Screen.RoutineForm> {
+                    RoutineFormScreen(onBack = { navController.popBackStack() })
+                }
                 composable<Screen.Account> {
                     AccountScreen(
+                        onBack = { navController.popBackStack() },
                         onOpenApiKeys = { navController.navigate(Screen.ApiKeys) },
                         onOpenLinks = { navController.navigate(Screen.Links) },
                         onOpenAbout = { navController.navigate(Screen.About) },
@@ -379,6 +403,7 @@ fun ChronosNavGraph(
                     AboutScreen(onBack = { navController.popBackStack() })
                 }
             }
+        }
         }
     }
 }

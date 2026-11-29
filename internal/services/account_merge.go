@@ -14,8 +14,8 @@ import (
 
 
 // MergeAccounts merges mergedID into survivorID in a single transaction.
-// All data (reminders, identities, FCM tokens, DFM note/items) is moved to the
-// survivor. The merged account is deleted. If the survivor already has
+// All data (reminders, identities, FCM tokens, DFM note/items, Day Planner
+// items, routines) is moved to the survivor. The merged account is deleted. If the survivor already has
 // email/password credentials, they are kept; otherwise the merged account's
 // credentials are adopted.
 func MergeAccounts(ctx context.Context, repos *repositories.Repositories, survivorID, mergedID uuid.UUID) error {
@@ -31,6 +31,75 @@ func MergeAccounts(ctx context.Context, repos *repositories.Repositories, surviv
 			Where("account_id = ?", mergedID).
 			Update("account_id", survivorID).Error; err != nil {
 			return fmt.Errorf("re-pointing reminders: %w", err)
+		}
+
+		// Re-point Day Planner items, appended after the survivor's own so the
+		// two plans don't interleave
+		var plannerOffset int
+		if err := tx.Model(&models.PlannerItem{}).Where("account_id = ?", survivorID).
+			Select("COALESCE(MAX(position), 0)").Scan(&plannerOffset).Error; err != nil {
+			return fmt.Errorf("reading planner positions: %w", err)
+		}
+		if err := tx.Model(&models.PlannerItem{}).
+			Where("account_id = ?", mergedID).
+			Updates(map[string]interface{}{
+				"account_id": survivorID,
+				"position":   gorm.Expr("position + ?", plannerOffset),
+			}).Error; err != nil {
+			return fmt.Errorf("re-pointing planner items: %w", err)
+		}
+
+		// The merged account's global pauses must keep applying to its own
+		// routines only, not rewrite the survivor's history: turn them into
+		// per-routine pauses (the originals go away with the account)
+		var mergedPauses []models.RoutineGlobalPause
+		if err := tx.Where("account_id = ?", mergedID).Find(&mergedPauses).Error; err != nil {
+			return fmt.Errorf("fetching routine global pauses: %w", err)
+		}
+		var mergedRoutineIDs []uuid.UUID
+		if err := tx.Model(&models.Routine{}).Where("account_id = ?", mergedID).
+			Pluck("id", &mergedRoutineIDs).Error; err != nil {
+			return fmt.Errorf("fetching merged routines: %w", err)
+		}
+		for _, p := range mergedPauses {
+			for _, routineID := range mergedRoutineIDs {
+				if err := tx.Create(&models.RoutinePause{
+					RoutineID: routineID, StartDay: p.StartDay, EndDay: p.EndDay,
+				}).Error; err != nil {
+					return fmt.Errorf("converting routine global pause: %w", err)
+				}
+			}
+		}
+
+		// The survivor keeps its own routine preferences, but no badge is lost
+		var mergedSettings models.RoutineSettings
+		if tx.Where("account_id = ?", mergedID).Limit(1).Find(&mergedSettings).RowsAffected == 1 {
+			var survivorSettings models.RoutineSettings
+			found := tx.Where("account_id = ?", survivorID).Limit(1).Find(&survivorSettings).RowsAffected == 1
+			var err error
+			if !found {
+				err = tx.Model(&models.RoutineSettings{}).Where("account_id = ?", mergedID).
+					Update("account_id", survivorID).Error
+			} else if mergedSettings.BestStreak > survivorSettings.BestStreak {
+				err = tx.Model(&models.RoutineSettings{}).Where("account_id = ?", survivorID).
+					Update("best_streak", mergedSettings.BestStreak).Error
+			}
+			if err != nil {
+				return fmt.Errorf("merging routine settings: %w", err)
+			}
+		}
+
+		// Re-point routines and their history, even past the per-account cap:
+		// a merge must never lose data
+		if err := tx.Model(&models.Routine{}).
+			Where("account_id = ?", mergedID).
+			Update("account_id", survivorID).Error; err != nil {
+			return fmt.Errorf("re-pointing routines: %w", err)
+		}
+		if err := tx.Model(&models.RoutineLog{}).
+			Where("account_id = ?", mergedID).
+			Update("account_id", survivorID).Error; err != nil {
+			return fmt.Errorf("re-pointing routine logs: %w", err)
 		}
 
 		// Re-point FCM tokens
@@ -122,6 +191,11 @@ func MergeAccounts(ctx context.Context, repos *repositories.Repositories, surviv
 		}
 
 		if survivor.Email == nil && merged.Email != nil {
+			// Emails are unique: release it before the survivor takes it
+			if err := tx.Model(&models.Account{}).Where("id = ?", mergedID).
+				Update("email", nil).Error; err != nil {
+				return fmt.Errorf("releasing merged email: %w", err)
+			}
 			if err := tx.Model(&models.Account{}).Where("id = ?", survivorID).Updates(map[string]interface{}{
 				"email":          merged.Email,
 				"password_hash":  merged.PasswordHash,

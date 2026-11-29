@@ -9,6 +9,7 @@ import com.chronos.reminder.core.network.ApiResult
 import com.chronos.reminder.core.network.safeApiCall
 import com.chronos.reminder.core.storage.TokenStore
 import com.chronos.reminder.notifications.FcmTokenManager
+import com.chronos.reminder.routines.data.RoutinesRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
@@ -21,6 +22,7 @@ class AuthRepository @Inject constructor(
     private val tokenStore: TokenStore,
     private val database: ChronosDatabase,
     private val fcmTokenManager: FcmTokenManager,
+    private val routinesRepository: RoutinesRepository,
 ) {
 
     // Called right after a token is stored, on any successful login path.
@@ -122,6 +124,8 @@ class AuthRepository @Inject constructor(
         safeApiCall { api.resendVerification(ResendVerificationRequest(email)) }.map { }
 
     suspend fun logout() {
+        // Last chance to send routine answers given offline
+        routinesRepository.flushPending()
         fcmTokenManager.unregisterCurrentToken()
         safeApiCall { api.logout() } // best effort; local state is cleared regardless
         clearLocalData()
@@ -129,6 +133,7 @@ class AuthRepository @Inject constructor(
 
     suspend fun clearLocalData() {
         tokenStore.clearToken()
+        routinesRepository.clearLocalData()
         withContext(Dispatchers.IO) { database.clearAllTables() }
     }
 }

@@ -82,6 +82,7 @@ fun AccountScreen(
     onOpenAbout: () -> Unit,
     onLogout: () -> Unit,
     onAccountDeleted: () -> Unit,
+    onBack: () -> Unit,
     pendingDiscordLinkCode: String? = null,
     onPendingDiscordLinkConsumed: () -> Unit = {},
     viewModel: AccountViewModel = hiltViewModel(),
@@ -144,7 +145,7 @@ fun AccountScreen(
 
     Scaffold(
         containerColor = BackgroundMain,
-        topBar = { ChronosTopBar(title = stringResource(R.string.account_title)) },
+        topBar = { ChronosTopBar(title = stringResource(R.string.account_title), onBack = onBack) },
         snackbarHost = { SnackbarHost(snackbarHostState) },
     ) { padding ->
         Box(

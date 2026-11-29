@@ -54,6 +54,15 @@
         </service>
 
         <receiver
+            android:name=".routines.push.RoutineActionReceiver"
+            android:exported="false" />
+
+        <service
+            android:name=".routines.offline.RoutineSyncJobService"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
+
+        <receiver
             android:name=".notifications.SnoozeReceiver"
             android:exported="false">
             <intent-filter>

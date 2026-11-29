@@ -20,6 +20,7 @@ type SchedulerService struct {
 	ReminderRepo       repositories.ReminderRepository
 	DFMScheduler       *DFMScheduler
 	ZombieCleaner      *ZombieCleaner
+	RoutineNotifier    *RoutineNotifier
 }
 
 var (
@@ -87,6 +88,11 @@ func StartSchedulerService() {
 	if schedulerService.ZombieCleaner != nil {
 		schedulerService.ZombieCleaner.Start(schedulerCtx)
 	}
+
+	// Start the routine notifier
+	if schedulerService.RoutineNotifier != nil {
+		schedulerService.RoutineNotifier.Start(schedulerCtx)
+	}
 }
 
 // StopSchedulerService gracefully stops the scheduler service
@@ -106,6 +112,9 @@ func StopSchedulerService() {
 		}
 		if schedulerService.ZombieCleaner != nil && schedulerService.ZombieCleaner.IsRunning() {
 			schedulerService.ZombieCleaner.Stop()
+		}
+		if schedulerService.RoutineNotifier != nil && schedulerService.RoutineNotifier.IsRunning() {
+			schedulerService.RoutineNotifier.Stop()
 		}
 	}
 
@@ -201,6 +210,14 @@ func NewSchedulerService(reminderRepo repositories.ReminderRepository, reminderE
 		dispatcherRegistry.RegisterDispatcher(dispatchers.NewAndroidPushDispatcher(fcmService, repos.FcmToken))
 	}
 
+	// Routine notifications (Android only)
+	var routineNotifier *RoutineNotifier
+	if repos := database.GetRepositories(); repos != nil {
+		routinePush := services.NewRoutinePushService(
+			repos.Routine, repos.Account, repos.FcmToken, services.NewFcmService(cfg.GoogleAppCredentials))
+		routineNotifier = NewRoutineNotifier(routinePush, repos.Routine)
+	}
+
 	// Create garbage collector
 	garbageCollector := NewGarbageCollector(reminderRepo)
 
@@ -231,5 +248,6 @@ func NewSchedulerService(reminderRepo repositories.ReminderRepository, reminderE
 		ReminderRepo:       reminderRepo,
 		DFMScheduler:       dfmScheduler,
 		ZombieCleaner:      zombieCleaner,
+		RoutineNotifier:    routineNotifier,
 	}
 }

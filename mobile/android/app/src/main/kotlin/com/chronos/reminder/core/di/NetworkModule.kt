@@ -6,6 +6,7 @@ import com.chronos.reminder.core.network.ApiClient
 import com.chronos.reminder.dfm.data.DfmApi
 import com.chronos.reminder.notifications.FcmApi
 import com.chronos.reminder.planner.data.PlannerApi
+import com.chronos.reminder.routines.data.RoutinesApi
 import com.chronos.reminder.reminders.data.DiscordApi
 import com.chronos.reminder.reminders.data.RemindersApi
 import dagger.Module
@@ -38,6 +39,10 @@ object NetworkModule {
     @Provides
     @Singleton
     fun provideDfmApi(apiClient: ApiClient): DfmApi = apiClient.retrofit.create(DfmApi::class.java)
+
+    @Provides
+    @Singleton
+    fun provideRoutinesApi(apiClient: ApiClient): RoutinesApi = apiClient.retrofit.create(RoutinesApi::class.java)
 
     @Provides
     @Singleton

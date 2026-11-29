@@ -16,6 +16,7 @@ type Repositories struct {
 	DFMNote             DFMNoteRepository
 	DFMItem             DFMItemRepository
 	PlannerItem         PlannerItemRepository
+	Routine             RoutineRepository
 	FcmToken            FcmTokenRepository
 }
 
@@ -34,6 +35,7 @@ func NewRepositories(db *gorm.DB) *Repositories {
 		DFMNote:             NewDFMNoteRepository(db),
 		DFMItem:             NewDFMItemRepository(db),
 		PlannerItem:         NewPlannerItemRepository(db),
+		Routine:             NewRoutineRepository(db),
 		FcmToken:            NewFcmTokenRepository(db),
 	}
 }

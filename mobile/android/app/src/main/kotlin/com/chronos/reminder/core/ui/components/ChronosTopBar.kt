@@ -35,7 +35,11 @@ fun ChronosTopBar(
                 }
             }
         },
-        actions = { actions() },
+        actions = {
+            actions()
+            // Top-level screens (no back arrow) give access to the account
+            if (onBack == null) AccountAction()
+        },
         colors = TopAppBarDefaults.topAppBarColors(
             containerColor = BackgroundMain,
             titleContentColor = ForegroundMain,

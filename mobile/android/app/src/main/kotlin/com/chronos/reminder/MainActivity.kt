@@ -19,13 +19,17 @@ import androidx.compose.runtime.setValue
 import androidx.core.content.ContextCompat
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
 import androidx.navigation.compose.rememberNavController
 import com.chronos.reminder.auth.ui.AuthViewModel
 import com.chronos.reminder.core.navigation.ChronosNavGraph
 import com.chronos.reminder.core.ui.theme.ChronosTheme
 import com.chronos.reminder.core.util.ConnectivityObserver
+import com.chronos.reminder.notifications.FcmTokenManager
+import com.chronos.reminder.routines.data.RoutinesRepository
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
+import kotlinx.coroutines.launch
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
@@ -33,13 +37,34 @@ class MainActivity : ComponentActivity() {
     @Inject
     lateinit var connectivityObserver: ConnectivityObserver
 
+    @Inject
+    lateinit var fcmTokenManager: FcmTokenManager
+
+    @Inject
+    lateinit var routinesRepository: RoutinesRepository
+
     private val authViewModel: AuthViewModel by viewModels()
+
+    private var pendingOpenRoutines by mutableStateOf(false)
 
     private var pendingReminderId by mutableStateOf<String?>(null)
     private var pendingDiscordLinkCode by mutableStateOf<String?>(null)
 
     private val notificationPermissionLauncher =
-        registerForActivityResult(ActivityResultContracts.RequestPermission()) { /* best effort */ }
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) {
+            lifecycleScope.launch { fcmTokenManager.reportRoutineStatus() }
+        }
+
+    // Each return to the app: the permission may have changed in the settings,
+    // and answers given offline can be sent
+    override fun onResume() {
+        super.onResume()
+        if (!authViewModel.uiState.value.isLoggedIn) return
+        lifecycleScope.launch {
+            routinesRepository.flushPending()
+            fcmTokenManager.reportRoutineStatus()
+        }
+    }
 
     override fun attachBaseContext(newBase: Context) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
@@ -79,6 +104,8 @@ class MainActivity : ComponentActivity() {
                     isOnline = isOnline,
                     pendingReminderId = pendingReminderId,
                     onPendingReminderConsumed = { pendingReminderId = null },
+                    pendingOpenRoutines = pendingOpenRoutines,
+                    onPendingOpenRoutinesConsumed = { pendingOpenRoutines = false },
                     pendingDiscordLinkCode = pendingDiscordLinkCode,
                     onPendingDiscordLinkConsumed = { pendingDiscordLinkCode = null },
                     onDiscordUnconfigured = {
@@ -95,6 +122,12 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun handleDeepLink(intent: Intent?) {
+        if (intent?.getBooleanExtra(EXTRA_OPEN_ROUTINES, false) == true) {
+            // Consumed once: a recreated activity must not jump there again
+            intent.removeExtra(EXTRA_OPEN_ROUTINES)
+            pendingOpenRoutines = true
+            return
+        }
         val data: Uri = intent?.data ?: run {
             // Notification taps deliver the reminder id as an extra
             intent?.getStringExtra(EXTRA_REMINDER_ID)?.let { pendingReminderId = it }
@@ -128,5 +161,6 @@ class MainActivity : ComponentActivity() {
 
     companion object {
         const val EXTRA_REMINDER_ID = "reminder_id"
+        const val EXTRA_OPEN_ROUTINES = "open_routines"
     }
 }

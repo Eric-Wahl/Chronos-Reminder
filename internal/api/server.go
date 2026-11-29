@@ -111,6 +111,11 @@ func NewServer(cfg *config.Config, repos *repositories.Repositories) *Server {
 	// Initialize Day Planner handler (web/mobile only, no bot surface)
 	plannerHandler := NewPlannerHandler(repos.PlannerItem, repos.DFMItem)
 
+	// Initialize Routines handler (web/mobile only, no bot surface)
+	routineHandler := NewRoutineHandler(repos.Routine, repos.Account)
+	routineHandler.SetPushService(services.NewRoutinePushService(
+		repos.Routine, repos.Account, repos.FcmToken, services.NewFcmService(cfg.GoogleAppCredentials)))
+
 	// Initialize timezone handler
 	timezoneHandler := NewTimezoneHandler(repos.Timezone)
 
@@ -152,6 +157,7 @@ func NewServer(cfg *config.Config, repos *repositories.Repositories) *Server {
 	registerReminderRoutes(wrappedMux, reminderHandler, sessionService, apiKeyService, rateLimitMiddleware)
 	registerDFMRoutes(wrappedMux, dfmHandler, sessionService, apiKeyService, rateLimitMiddleware)
 	registerPlannerRoutes(wrappedMux, plannerHandler, sessionService, apiKeyService, rateLimitMiddleware)
+	registerRoutineRoutes(wrappedMux, routineHandler, sessionService, apiKeyService, rateLimitMiddleware)
 	registerTimezoneRoutes(wrappedMux, timezoneHandler)
 	registerAPIKeyRoutes(wrappedMux, apiKeyHandler, sessionService, apiKeyService, rateLimitMiddleware)
 	registerFcmRoutes(wrappedMux, fcmHandler, sessionService, apiKeyService, rateLimitMiddleware)
@@ -284,6 +290,35 @@ func registerDFMRoutes(mux *WrappedMux, dfmHandler *DFMHandler, sessionService *
 	mux.Handle("POST /api/dfm/send", chainMiddleware(http.HandlerFunc(dfmHandler.SendNow)))
 }
 
+// registerRoutineRoutes registers "Routines" routes with auth and rate limit middleware
+func registerRoutineRoutes(mux *WrappedMux, routineHandler *RoutineHandler, sessionService *services.SessionService, apiKeyService *services.APIKeyService, rateLimitMiddleware func(http.Handler) http.Handler) {
+	authMiddleware := AuthMiddleware(sessionService, apiKeyService)
+
+	handle := func(pattern string, handler http.HandlerFunc) {
+		mux.Handle(pattern, rateLimitMiddleware(authMiddleware(handler)))
+	}
+
+	handle("GET /api/routines", routineHandler.List)
+	handle("POST /api/routines", routineHandler.Create)
+	handle("GET /api/routines/occurrences", routineHandler.Occurrences)
+	handle("PUT /api/routines/occurrences", routineHandler.SetOccurrence)
+	handle("POST /api/routines/occurrences/snooze", routineHandler.SnoozeOccurrence)
+	handle("POST /api/routines/occurrences/exception", routineHandler.ExcuseOccurrences)
+	handle("GET /api/routines/settings", routineHandler.GetSettings)
+	handle("PUT /api/routines/settings", routineHandler.UpdateSettings)
+	handle("GET /api/routines/progress", routineHandler.Progress)
+	handle("GET /api/routines/pause", routineHandler.GetGlobalPause)
+	handle("PUT /api/routines/pause", routineHandler.SetGlobalPause)
+	handle("DELETE /api/routines/pause", routineHandler.ResumeGlobalPause)
+	handle("GET /api/routines/{id}", routineHandler.Get)
+	handle("PUT /api/routines/{id}", routineHandler.Update)
+	handle("DELETE /api/routines/{id}", routineHandler.Delete)
+	handle("POST /api/routines/{id}/pause", routineHandler.Pause)
+	handle("POST /api/routines/{id}/resume", routineHandler.Resume)
+	handle("POST /api/routines/{id}/archive", routineHandler.Archive)
+	handle("POST /api/routines/{id}/unarchive", routineHandler.Unarchive)
+}
+
 // registerPlannerRoutes registers "Day Planner" routes with auth and rate limit middleware
 func registerPlannerRoutes(mux *WrappedMux, plannerHandler *PlannerHandler, sessionService *services.SessionService, apiKeyService *services.APIKeyService, rateLimitMiddleware func(http.Handler) http.Handler) {
 	authMiddleware := AuthMiddleware(sessionService, apiKeyService)
@@ -331,6 +366,7 @@ func registerFcmRoutes(mux *WrappedMux, fcmHandler *FcmHandler, sessionService *
 	}
 
 	mux.Handle("GET /api/fcm/status", chainMiddleware(http.HandlerFunc(fcmHandler.HasTokens)))
+	mux.Handle("PUT /api/fcm/status", chainMiddleware(http.HandlerFunc(fcmHandler.ReportStatus)))
 	mux.Handle("POST /api/fcm/token", chainMiddleware(http.HandlerFunc(fcmHandler.RegisterToken)))
 	mux.Handle("DELETE /api/fcm/token", chainMiddleware(http.HandlerFunc(fcmHandler.UnregisterToken)))
 }

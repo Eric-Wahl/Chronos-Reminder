@@ -87,6 +87,13 @@ func runMigrations() error {
 		&models.DFMNote{},
 		&models.DFMItem{},
 		&models.PlannerItem{},
+		&models.Routine{},
+		&models.RoutineSlot{},
+		&models.RoutinePause{},
+		&models.RoutineLog{},
+		&models.RoutineGlobalPause{},
+		&models.RoutineDelivery{},
+		&models.RoutineSettings{},
 		&models.FcmToken{},
 	)
 

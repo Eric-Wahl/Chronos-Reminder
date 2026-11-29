@@ -4,7 +4,7 @@ package config
 // Run  python scripts/sync-constants.py  after editing constants.yaml.
 
 const (
-	Version = "1.3.2"
+	Version = "1.4.0"
 
 	URLWebApp       = "https://chronosrmd.com"
 	URLAPI          = "https://api.chronosrmd.com"

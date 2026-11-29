@@ -84,6 +84,14 @@ export const ROUTES = {
     group: "reminders",
   } as Route,
 
+  ROUTINES: {
+    path: "/routines",
+    requiresAuth: true,
+    name: "routines",
+    submenu: true,
+    group: "reminders",
+  } as Route,
+
   // Resources group
   CHANGELOG: {
     path: "/changelog",
@@ -226,6 +234,7 @@ export const MENU_GROUPS: MenuGroup[] = [
       ROUTES.REMINDERS_CREATE,
       ROUTES.DONT_FORGET_ME,
       ROUTES.DAY_PLANNER,
+      ROUTES.ROUTINES,
     ],
   },
   {

@@ -130,3 +130,32 @@ func (h *FcmHandler) UnregisterToken(w http.ResponseWriter, r *http.Request) {
 
 	WriteJSON(w, http.StatusOK, map[string]string{"message": "FCM token unregistered"})
 }
+
+// ReportStatus records whether the device lets routine notifications through.
+// Only app versions able to handle routine pushes call it.
+// @Route: PUT /api/fcm/status
+func (h *FcmHandler) ReportStatus(w http.ResponseWriter, r *http.Request) {
+	accountID, ok := h.accountID(r)
+	if !ok {
+		WriteError(w, http.StatusUnauthorized, "Account ID not found in context")
+		return
+	}
+	var req struct {
+		Token           string `json:"token"`
+		RoutinesEnabled *bool  `json:"routines_enabled"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		WriteError(w, http.StatusBadRequest, "Invalid request body")
+		return
+	}
+	req.Token = strings.TrimSpace(req.Token)
+	if req.Token == "" || req.RoutinesEnabled == nil {
+		WriteError(w, http.StatusBadRequest, "token and routines_enabled are required")
+		return
+	}
+	if err := h.fcmTokenRepo.UpdateStatus(accountID, req.Token, *req.RoutinesEnabled); err != nil {
+		WriteError(w, http.StatusInternalServerError, "Failed to save the device status")
+		return
+	}
+	WriteJSON(w, http.StatusOK, map[string]string{"message": "Status saved"})
+}

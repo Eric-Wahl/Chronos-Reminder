@@ -48,7 +48,8 @@
     "signUp": "Registrarse",
     "account": "Cuenta",
     "dontForgetMe": "Don't Forget Me",
-    "dayPlanner": "Day Planner"
+    "dayPlanner": "Day Planner",
+    "routines": "Rutinas"
   },
   "welcome": {
     "title": "Bienvenido a Chronos",
@@ -942,5 +943,164 @@
     "sendNowFailed": "No se pudo enviar tu nota",
     "destinationHint": "Puedes seleccionar ambos para recibir la nota en Discord y por correo.",
     "destinationRequired": "Selecciona al menos un destino"
+  },
+  "routines": {
+    "progress": {
+      "today": "Hoy",
+      "week": "Esta semana",
+      "streak": "Racha: {{number}} sem.",
+      "best": "Récord: {{number}} sem.",
+      "record": "¡Tu mejor racha!",
+      "dayComplete": "Todo hecho por hoy. ¡Bien hecho!",
+      "weekSecured": "La semana está asegurada.",
+      "needed": "Faltan {{number}} para asegurar la semana.",
+      "better": "Mejor que la semana pasada en este punto.",
+      "badge": "Insignia de racha de {{number}} sem.",
+      "badgeState": {
+        "locked": "aún no obtenida",
+        "active": "activa",
+        "greyed": "obtenida antes, recupérala con una nueva racha"
+      },
+      "rule": "Una semana cuenta con el 80 % de todas tus rutinas. Insignias: semanas seguidas."
+    },
+    "settings": {
+      "title": "Ajustes de rutinas",
+      "subtitle": "Resumen y motivación",
+      "summary": "Resumen diario",
+      "summaryHint": "Una notificación en tu teléfono, los días con rutinas.",
+      "summaryTime": "Hora (zona horaria de la cuenta)",
+      "whenComplete": "También cuando todo está hecho",
+      "whenCompleteHint": "Si no, solo se envía cuando queda algo.",
+      "gamification": "Progreso, racha e insignias",
+      "gamificationHint": "Desactívalo para ocultarlo todo. Tu historial se conserva."
+    },
+    "calendar": {
+      "modes": {
+        "day": "Día",
+        "week": "Semana",
+        "month": "Mes"
+      },
+      "previous": "Periodo anterior",
+      "next": "Periodo siguiente",
+      "backToToday": "Volver a hoy",
+      "upcoming": "Próximamente: aún no hay nada que responder.",
+      "readOnly": "Hace más de 7 días: solo consulta.",
+      "summary": "{{validated}} de {{total}} validadas ({{percent}} %)",
+      "summaryDay": "{{validated}} de {{total}} validadas",
+      "excused": "{{number}} como excepción",
+      "nothingToCount": "Aún no hay nada que contar.",
+      "plannedDay": "{{number}} previstas",
+      "emptyWeek": "Ninguna rutina esta semana.",
+      "less": "Menos",
+      "more": "Más",
+      "status": {
+        "pending": "sin respuesta",
+        "done": "hecha",
+        "skipped": "saltada",
+        "snoozed": "aplazada",
+        "excused": "excepción"
+      }
+    },
+    "pushUnavailable": "Las notificaciones solo llegan desde la app Android de Chronos, y ahora mismo ningún teléfono puede recibirlas. Abre la app (actualizada) y permite sus notificaciones. Puedes seguir usando tus rutinas aquí.",
+    "title": "Rutinas",
+    "subtitle": "Pequeños hábitos, día a día. Sin presión.",
+    "new": "Nueva rutina",
+    "limitReached": "Has alcanzado el máximo de {{max}} rutinas.",
+    "loading": "Cargando tus rutinas...",
+    "loadFailed": "No se pudieron cargar tus rutinas",
+    "retry": "Reintentar",
+    "actionFailed": "Algo ha fallado",
+    "cancel": "Cancelar",
+    "tabs": {
+      "calendar": "Calendario",
+      "manage": "Mis rutinas"
+    },
+    "today": "Hoy",
+    "yesterday": "Ayer",
+    "previousDay": "Día anterior",
+    "nextDay": "Día siguiente",
+    "moments": {
+      "morning": "Mañana",
+      "noon": "Mediodía",
+      "evening": "Noche"
+    },
+    "frequencies": {
+      "daily": "Todos los días",
+      "weekly": "Algunos días de la semana",
+      "monthly": "Una vez al mes"
+    },
+    "everyDay": "Todos los días",
+    "monthlyOn": "El día {{day}} de cada mes",
+    "done": "Hecho",
+    "skip": "Saltar",
+    "later": "Más tarde",
+    "undo": "Deshacer",
+    "snooze": {
+      "15m": "En 15 minutos",
+      "3h": "En 3 horas",
+      "tonight": "Esta noche"
+    },
+    "statusSkipped": "Saltada",
+    "statusExcused": "Excepción: {{reason}}",
+    "statusSnoozed": "Más tarde, a las {{time}}",
+    "optional": "Hoy no cuenta si no respondes",
+    "catchUp": "Pendientes de recuperar",
+    "emptyDay": "Nada previsto este día.",
+    "pausedEmpty": "Tus rutinas están en pausa. Disfruta del descanso.",
+    "accountTimes": "Las horas de las rutinas se muestran en la zona horaria de tu cuenta ({{timezone}}).",
+    "exception": {
+      "open": "¿Ha surgido algo excepcional?",
+      "title": "Salto excepcional",
+      "description": "Solo para excepciones reales, como una urgencia o un viaje. Las rutinas elegidas se validan sin haberse hecho, y el motivo queda en tu historial.",
+      "quota": "Te quedan {{remaining}} de {{limit}} días de excepción por cada {{window}} días.",
+      "todayAlreadyUsed": "Hoy ya cuenta como día de excepción: añadir más es gratis.",
+      "exhausted": "Has usado todos tus días de excepción. Para un descanso más largo, pon tus rutinas en pausa.",
+      "reason": "Motivo (obligatorio)",
+      "reasonPlaceholder": "p. ej. Viaje de trabajo",
+      "confirm": "Validar como excepción"
+    },
+    "pause": {
+      "pauseAll": "Pausar todo",
+      "activeTitle": "Todas tus rutinas están en pausa",
+      "noResumeDate": "Sin fecha de reanudación: seguirán en pausa hasta que las reactives.",
+      "resumesOn": "Se reanudarán solas el {{date}}.",
+      "resumeDate": "Fecha de reanudación (opcional)",
+      "removeDate": "Quitar la fecha de reanudación",
+      "saveDate": "Guardar fecha",
+      "resumeNow": "Reanudar ahora"
+    },
+    "form": {
+      "title": "Nueva rutina",
+      "editTitle": "Editar rutina",
+      "subtitle": "Una rutina puede tener lugar en varios momentos distintos.",
+      "icon": "Icono",
+      "name": "Nombre",
+      "namePlaceholder": "p. ej. Cargar mi reloj",
+      "slot": "Horario {{number}}",
+      "removeSlot": "Quitar este horario",
+      "addSlot": "Añadir otro horario",
+      "frequency": "Frecuencia",
+      "monthDay": "Día del mes",
+      "shortMonths": "En los meses más cortos, será el último día.",
+      "notify": "Notificarme",
+      "time": "Hora",
+      "notifyHint": "Las notificaciones solo las envía la aplicación móvil.",
+      "historyHint": "Cambiar el horario nunca reescribe tu historial.",
+      "save": "Guardar"
+    },
+    "manage": {
+      "count": "{{count}} de {{max}} rutinas",
+      "empty": "Aún no hay rutinas. Empieza por una pequeña.",
+      "paused": "En pausa",
+      "edit": "Editar",
+      "pause": "Pausar",
+      "resume": "Reanudar",
+      "archive": "Archivar",
+      "unarchive": "Restaurar",
+      "delete": "Eliminar",
+      "archived": "Rutinas archivadas ({{count}})",
+      "deleteTitle": "¿Eliminar esta rutina?",
+      "deleteDescription": "«{{name}}» y todo su historial se eliminarán para siempre. Archívala para conservar el historial."
+    }
   }
 }

@@ -4,6 +4,7 @@ import android.util.Log
 import com.chronos.reminder.core.network.safeApiCall
 import com.chronos.reminder.core.storage.DeviceIdStore
 import com.chronos.reminder.core.storage.TokenStore
+import com.chronos.reminder.routines.push.RoutineNotificationCenter
 import com.google.firebase.messaging.FirebaseMessaging
 import kotlinx.coroutines.tasks.await
 import javax.inject.Inject
@@ -16,7 +17,21 @@ class FcmTokenManager @Inject constructor(
     private val fcmApi: FcmApi,
     private val deviceIdStore: DeviceIdStore,
     private val tokenStore: TokenStore,
+    private val routineNotifications: RoutineNotificationCenter,
 ) {
+
+    suspend fun reportRoutineStatus() {
+        val fcmToken = currentFcmToken() ?: return
+        reportRoutineStatus(fcmToken)
+    }
+
+    private suspend fun reportRoutineStatus(fcmToken: String) {
+        if (tokenStore.getToken() == null) return
+        val result = safeApiCall {
+            fcmApi.reportStatus(FcmStatusRequest(fcmToken, routineNotifications.areEnabled()))
+        }
+        Log.d(TAG, "Routine notification status: $result")
+    }
 
     suspend fun registerCurrentToken() {
         val fcmToken = currentFcmToken() ?: return
@@ -29,6 +44,7 @@ class FcmTokenManager @Inject constructor(
             fcmApi.registerToken(FcmTokenRequest(fcmToken, deviceIdStore.getDeviceId()))
         }
         Log.d(TAG, "FCM token registration: $result")
+        reportRoutineStatus(fcmToken)
     }
 
     suspend fun unregisterCurrentToken() {

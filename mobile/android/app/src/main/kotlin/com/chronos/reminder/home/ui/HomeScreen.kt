@@ -2,6 +2,7 @@ package com.chronos.reminder.home.ui
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -14,6 +15,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.CalendarToday
+import androidx.compose.material.icons.filled.Repeat
 import androidx.compose.material.icons.filled.TaskAlt
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Person
@@ -38,6 +41,7 @@ import com.chronos.reminder.core.ui.theme.BackgroundMain
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.chronos.reminder.R
+import com.chronos.reminder.core.ui.components.AccountAction
 import com.chronos.reminder.core.ui.components.ChronosButton
 import com.chronos.reminder.core.ui.components.ChronosButtonStyle
 import com.chronos.reminder.core.ui.components.ChronosCard
@@ -51,6 +55,8 @@ fun HomeScreen(
     onOpenReminders: () -> Unit,
     onOpenDfm: () -> Unit,
     onOpenAccount: () -> Unit,
+    onOpenRoutines: () -> Unit,
+    onOpenDayPlanner: () -> Unit,
     viewModel: HomeViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -61,7 +67,10 @@ fun HomeScreen(
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 16.dp),
     ) {
-        Spacer(Modifier.height(32.dp))
+        // Home has no top bar, so it carries its own account button
+        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
+            AccountAction()
+        }
 
         // Logo + title header
         Column(
@@ -181,6 +190,26 @@ fun HomeScreen(
                     contentDescription = null,
                     modifier = Modifier.size(18.dp),
                 )
+            },
+        )
+        Spacer(Modifier.height(8.dp))
+        ChronosButton(
+            text = stringResource(R.string.home_btn_open_routines),
+            onClick = onOpenRoutines,
+            modifier = Modifier.fillMaxWidth(),
+            style = ChronosButtonStyle.Secondary,
+            leadingIcon = {
+                Icon(Icons.Default.Repeat, contentDescription = null, modifier = Modifier.size(18.dp))
+            },
+        )
+        Spacer(Modifier.height(8.dp))
+        ChronosButton(
+            text = stringResource(R.string.home_btn_open_day_planner),
+            onClick = onOpenDayPlanner,
+            modifier = Modifier.fillMaxWidth(),
+            style = ChronosButtonStyle.Secondary,
+            leadingIcon = {
+                Icon(Icons.Default.CalendarToday, contentDescription = null, modifier = Modifier.size(18.dp))
             },
         )
         Spacer(Modifier.height(8.dp))

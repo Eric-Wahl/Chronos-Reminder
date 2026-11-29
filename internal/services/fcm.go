@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"log"
+	"time"
 
 	firebase "firebase.google.com/go/v4"
 	"firebase.google.com/go/v4/messaging"
@@ -48,6 +49,26 @@ func NewFcmService(credentialsPath string) *FcmService {
 // IsEnabled reports whether push delivery is available.
 func (s *FcmService) IsEnabled() bool {
 	return s.enabled
+}
+
+// SendData delivers a data-only message the app handles itself. It is dropped
+// if the device can't be reached within ttl.
+func (s *FcmService) SendData(ctx context.Context, token string, data map[string]string, ttl time.Duration) error {
+	if !s.enabled {
+		return fmt.Errorf("fcm service is disabled")
+	}
+	_, err := s.client.Send(ctx, &messaging.Message{
+		Token:   token,
+		Data:    data,
+		Android: &messaging.AndroidConfig{Priority: "high", TTL: &ttl},
+	})
+	if err != nil {
+		if messaging.IsUnregistered(err) {
+			return ErrTokenUnregistered
+		}
+		return err
+	}
+	return nil
 }
 
 // ErrTokenUnregistered indicates the device token is no longer valid and should
