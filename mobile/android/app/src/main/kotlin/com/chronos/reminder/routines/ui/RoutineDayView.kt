@@ -39,13 +39,16 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -231,83 +234,80 @@ private fun OccurrenceCard(
 
     val isDone = occurrence.status == "done"
     ChronosCard(modifier = Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                // Open occurrences have their buttons below; the icon only tells
-                // how an answered one was answered
-                if (!occurrence.isOpen) {
-                    val (icon, tint) = when (occurrence.status) {
-                        "done" -> Icons.Default.CheckCircle to AccentOrange
-                        "excused" -> Icons.Default.VerifiedUser to ForegroundMuted
-                        else -> Icons.Default.SkipNext to ForegroundMuted
-                    }
-                    Icon(icon, null, tint = tint, modifier = Modifier.size(24.dp))
-                    Spacer(Modifier.width(10.dp))
+        // The routine takes the room; its buttons stay in a narrow column on
+        // the right, so the list still reads as an overview
+        Row(
+            Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            // Only tells how an answered occurrence was answered
+            if (!occurrence.isOpen) {
+                val (icon, tint) = when (occurrence.status) {
+                    "done" -> Icons.Default.CheckCircle to AccentOrange
+                    "excused" -> Icons.Default.VerifiedUser to ForegroundMuted
+                    else -> Icons.Default.SkipNext to ForegroundMuted
                 }
-                Column(Modifier.weight(1f)) {
-                    Text(
-                        "${occurrence.icon} ${occurrence.name}".trim(),
-                        style = MaterialTheme.typography.bodyLarge.copy(
-                            textDecoration = if (isDone) TextDecoration.LineThrough else TextDecoration.None,
-                        ),
-                        color = if (isDone) ForegroundMuted else MaterialTheme.colorScheme.onBackground,
-                    )
-                    if (details.isNotEmpty()) {
-                        Text(details, style = MaterialTheme.typography.labelSmall, color = ForegroundMuted)
-                    }
-                }
-                if (!occurrence.isOpen && occurrence.editable) {
-                    Spacer(Modifier.width(8.dp))
-                    AnswerButton(
-                        label = stringResource(R.string.routines_undo),
-                        icon = Icons.AutoMirrored.Filled.Undo,
-                        onClick = { answer("pending") },
-                        enabled = enabled,
-                    )
+                Icon(icon, null, tint = tint, modifier = Modifier.size(24.dp))
+                Spacer(Modifier.width(10.dp))
+            }
+            Column(Modifier.weight(1f)) {
+                Text(
+                    "${occurrence.icon} ${occurrence.name}".trim(),
+                    style = MaterialTheme.typography.bodyLarge.copy(
+                        textDecoration = if (isDone) TextDecoration.LineThrough else TextDecoration.None,
+                    ),
+                    color = if (isDone) ForegroundMuted else MaterialTheme.colorScheme.onBackground,
+                )
+                if (details.isNotEmpty()) {
+                    Text(details, style = MaterialTheme.typography.labelSmall, color = ForegroundMuted)
                 }
             }
-            if (occurrence.isOpen && occurrence.editable) {
-                Row(
-                    Modifier.fillMaxWidth().padding(top = 4.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    AnswerButton(
-                        label = stringResource(R.string.routines_done),
-                        icon = Icons.Default.Check,
-                        onClick = { answer("done") },
-                        enabled = enabled,
-                        primary = true,
-                        modifier = Modifier.weight(1f),
-                    )
-                    AnswerButton(
-                        label = stringResource(R.string.routines_skip),
-                        icon = Icons.Default.SkipNext,
-                        onClick = { answer("skipped") },
-                        enabled = enabled,
-                        modifier = Modifier.weight(1f),
-                    )
-                    if (canSnooze(occurrence, data.today, data.snoozeChoices.isNotEmpty())) {
-                        var menuOpen by remember { mutableStateOf(false) }
-                        Box(Modifier.weight(1f)) {
-                            AnswerButton(
-                                label = stringResource(R.string.routines_later),
-                                icon = Icons.Default.Schedule,
-                                onClick = { menuOpen = true },
-                                enabled = enabled,
-                                modifier = Modifier.fillMaxWidth(),
-                            )
-                            DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                                data.snoozeChoices.forEach { choice ->
-                                    DropdownMenuItem(
-                                        text = { Text(snoozeLabel(choice.option)) },
-                                        onClick = {
-                                            menuOpen = false
-                                            actions.onSnooze(occurrence, choice.option)
-                                        },
-                                    )
+            if (occurrence.editable) {
+                Spacer(Modifier.width(20.dp))
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    if (occurrence.isOpen) {
+                        AnswerButton(
+                            label = stringResource(R.string.routines_done),
+                            icon = Icons.Default.Check,
+                            onClick = { answer("done") },
+                            enabled = enabled,
+                            primary = true,
+                        )
+                        AnswerButton(
+                            label = stringResource(R.string.routines_skip),
+                            icon = Icons.Default.SkipNext,
+                            onClick = { answer("skipped") },
+                            enabled = enabled,
+                        )
+                        if (canSnooze(occurrence, data.today, data.snoozeChoices.isNotEmpty())) {
+                            var menuOpen by remember { mutableStateOf(false) }
+                            Box {
+                                AnswerButton(
+                                    label = stringResource(R.string.routines_later),
+                                    icon = Icons.Default.Schedule,
+                                    onClick = { menuOpen = true },
+                                    enabled = enabled,
+                                )
+                                DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                                    data.snoozeChoices.forEach { choice ->
+                                        DropdownMenuItem(
+                                            text = { Text(snoozeLabel(choice.option)) },
+                                            onClick = {
+                                                menuOpen = false
+                                                actions.onSnooze(occurrence, choice.option)
+                                            },
+                                        )
+                                    }
                                 }
                             }
                         }
+                    } else {
+                        AnswerButton(
+                            label = stringResource(R.string.routines_undo),
+                            icon = Icons.AutoMirrored.Filled.Undo,
+                            onClick = { answer("pending") },
+                            enabled = enabled,
+                        )
                     }
                 }
             }
@@ -315,45 +315,52 @@ private fun OccurrenceCard(
     }
 }
 
-// An outlined button, filled with the accent for the main answer
+private val ANSWER_BUTTON_WIDTH = 92.dp
+private val ANSWER_BUTTON_HEIGHT = 28.dp
+
+// An outlined button, filled with the accent for the main answer. All of them,
+// "Undo" included, share one small size
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun AnswerButton(
     label: String,
     icon: ImageVector,
     onClick: () -> Unit,
     enabled: Boolean,
-    modifier: Modifier = Modifier,
     primary: Boolean = false,
 ) {
     val content: @Composable RowScope.() -> Unit = {
-        Icon(icon, null, modifier = Modifier.size(16.dp))
+        Icon(icon, null, modifier = Modifier.size(13.dp))
         Spacer(Modifier.width(4.dp))
-        Text(label, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(label, style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
     val shape = RoundedCornerShape(CornerRadius)
-    val sized = modifier.height(36.dp)
-    val padding = PaddingValues(horizontal = 8.dp)
-    if (primary) {
-        Button(
-            onClick = onClick,
-            enabled = enabled,
-            modifier = sized,
-            shape = shape,
-            contentPadding = padding,
-            colors = ButtonDefaults.buttonColors(containerColor = AccentOrange, contentColor = ForegroundMain),
-            content = content,
-        )
-    } else {
-        OutlinedButton(
-            onClick = onClick,
-            enabled = enabled,
-            modifier = sized,
-            shape = shape,
-            contentPadding = padding,
-            border = BorderStroke(1.dp, ForegroundMuted.copy(alpha = if (enabled) 0.7f else 0.3f)),
-            colors = ButtonDefaults.outlinedButtonColors(contentColor = ForegroundMain),
-            content = content,
-        )
+    val sized = Modifier.width(ANSWER_BUTTON_WIDTH).height(ANSWER_BUTTON_HEIGHT)
+    val padding = PaddingValues(horizontal = 6.dp)
+    // Without this each button reserves 48dp, spreading the stacked ones apart
+    CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides 0.dp) {
+        if (primary) {
+            Button(
+                onClick = onClick,
+                enabled = enabled,
+                modifier = sized,
+                shape = shape,
+                contentPadding = padding,
+                colors = ButtonDefaults.buttonColors(containerColor = AccentOrange, contentColor = ForegroundMain),
+                content = content,
+            )
+        } else {
+            OutlinedButton(
+                onClick = onClick,
+                enabled = enabled,
+                modifier = sized,
+                shape = shape,
+                contentPadding = padding,
+                border = BorderStroke(1.dp, ForegroundMuted.copy(alpha = if (enabled) 0.7f else 0.3f)),
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = ForegroundMain),
+                content = content,
+            )
+        }
     }
 }
 
