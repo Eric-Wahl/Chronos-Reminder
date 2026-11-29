@@ -428,4 +428,5 @@
     <string name="routines_settings_when_complete_hint">Si no, solo cuando queda algo</string>
     <string name="routines_settings_gamification">Progreso, racha e insignias</string>
     <string name="routines_settings_gamification_hint">Desactívalo para ocultarlo todo. El historial se conserva.</string>
+    <string name="routines_form_time">Hora del aviso</string>
 </resources>

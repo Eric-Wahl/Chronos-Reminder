@@ -17,7 +17,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -108,6 +107,7 @@ fun RoutineFormScreen(
                                 viewModel.edit { it.copy(icon = limitCodePoints(value, MAX_ICON_LENGTH)) }
                             },
                             placeholder = "⌚",
+                            textAlign = TextAlign.Center,
                             modifier = Modifier.width(72.dp),
                         )
                         ChronosTextField(
@@ -266,17 +266,18 @@ private fun SlotEditor(
                     style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier.weight(1f),
                 )
-                if (slot.notify) {
-                    TextButton(onClick = { showTimePicker = true }) {
-                        Icon(Icons.Default.Schedule, null, tint = AccentOrange)
-                        Spacer(Modifier.width(4.dp))
-                        Text(slot.time.orEmpty(), color = AccentOrange)
-                    }
-                }
                 Switch(
                     checked = slot.notify,
                     onCheckedChange = { enabled -> onChange { it.withNotify(enabled) } },
                     colors = SwitchDefaults.colors(checkedTrackColor = AccentOrange),
+                )
+            }
+
+            if (slot.notify) {
+                TimeField(
+                    label = stringResource(R.string.routines_form_time),
+                    value = slot.time.orEmpty(),
+                    onClick = { showTimePicker = true },
                 )
             }
         }

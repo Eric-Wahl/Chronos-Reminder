@@ -444,4 +444,5 @@
     <string name="routines_settings_when_complete_hint">Otherwise only when something is left</string>
     <string name="routines_settings_gamification">Progress, streak and badges</string>
     <string name="routines_settings_gamification_hint">Turn off to hide it all. History is kept.</string>
+    <string name="routines_form_time">Notification time</string>
 </resources>

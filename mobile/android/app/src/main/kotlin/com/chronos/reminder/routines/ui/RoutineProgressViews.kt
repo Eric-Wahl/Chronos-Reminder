@@ -285,16 +285,11 @@ fun RoutineSettingsDialog(
                     onChange { it.copy(summaryEnabled = on) }
                 }
                 if (settings.summaryEnabled) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            stringResource(R.string.routines_settings_summary_time),
-                            style = MaterialTheme.typography.bodyMedium,
-                            modifier = Modifier.weight(1f),
-                        )
-                        TextButton(onClick = { showTimePicker = true }) {
-                            Text(settings.summaryTime, color = AccentOrange)
-                        }
-                    }
+                    TimeField(
+                        label = stringResource(R.string.routines_settings_summary_time),
+                        value = settings.summaryTime,
+                        onClick = { showTimePicker = true },
+                    )
                     SettingSwitch(R.string.routines_settings_when_complete, R.string.routines_settings_when_complete_hint, settings.summaryWhenComplete) { on ->
                         onChange { it.copy(summaryWhenComplete = on) }
                     }

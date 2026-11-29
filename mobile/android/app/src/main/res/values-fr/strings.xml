@@ -428,4 +428,5 @@
     <string name="routines_settings_when_complete_hint">Sinon, seulement s\'il reste quelque chose</string>
     <string name="routines_settings_gamification">Progression, série et badges</string>
     <string name="routines_settings_gamification_hint">Désactivez pour tout masquer. L\'historique est conservé.</string>
+    <string name="routines_form_time">Heure de notification</string>
 </resources>

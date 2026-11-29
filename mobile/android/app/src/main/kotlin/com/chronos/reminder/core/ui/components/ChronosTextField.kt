@@ -1,5 +1,6 @@
 package com.chronos.reminder.core.ui.components
 
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -10,6 +11,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextAlign
 import com.chronos.reminder.core.ui.theme.AccentOrange
 import com.chronos.reminder.core.ui.theme.BackgroundMuted
 import com.chronos.reminder.core.ui.theme.BorderColor
@@ -32,6 +34,8 @@ fun ChronosTextField(
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     keyboardActions: KeyboardActions = KeyboardActions.Default,
     trailingIcon: (@Composable () -> Unit)? = null,
+    // Applies to the typed text and to the placeholder
+    textAlign: TextAlign = TextAlign.Start,
 ) {
     OutlinedTextField(
         value = value,
@@ -43,7 +47,15 @@ fun ChronosTextField(
         isError = isError,
         shape = RoundedCornerShape(CornerRadius),
         placeholder = placeholder?.let {
-            { Text(it, style = MaterialTheme.typography.bodyLarge, color = ForegroundMuted) }
+            {
+                Text(
+                    it,
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = ForegroundMuted,
+                    textAlign = textAlign,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
         },
         supportingText = errorText?.let {
             { Text(it, style = MaterialTheme.typography.labelSmall, color = DestructiveRed) }
@@ -52,7 +64,7 @@ fun ChronosTextField(
         keyboardOptions = keyboardOptions,
         keyboardActions = keyboardActions,
         trailingIcon = trailingIcon,
-        textStyle = MaterialTheme.typography.bodyLarge,
+        textStyle = MaterialTheme.typography.bodyLarge.copy(textAlign = textAlign),
         colors = OutlinedTextFieldDefaults.colors(
             focusedContainerColor = BackgroundMuted,
             unfocusedContainerColor = BackgroundMuted,

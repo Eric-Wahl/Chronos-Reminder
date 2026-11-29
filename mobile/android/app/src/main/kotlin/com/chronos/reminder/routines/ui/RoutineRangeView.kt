@@ -1,15 +1,18 @@
 package com.chronos.reminder.routines.ui
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -17,7 +20,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -30,6 +32,7 @@ import androidx.compose.material.icons.filled.VerifiedUser
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -39,19 +42,22 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.chronos.reminder.R
 import com.chronos.reminder.core.ui.components.ChronosCard
 import com.chronos.reminder.core.ui.theme.AccentOrange
 import com.chronos.reminder.core.ui.theme.BackgroundMuted
+import com.chronos.reminder.core.ui.theme.BorderColor
 import com.chronos.reminder.core.ui.theme.ForegroundMain
 import com.chronos.reminder.core.ui.theme.ForegroundMuted
 import com.chronos.reminder.routines.data.OccurrenceDto
@@ -128,30 +134,7 @@ fun LazyListScope.routineRangeItems(
 
     val days = periodDays(mode, anchor)
     if (mode == CalendarMode.WEEK) {
-        item(key = "week-days") { WeekDaysHeader(days, today, onOpenDay) }
-        val rows = weekRows(calendar.occurrences)
-        if (rows.isEmpty()) {
-            item(key = "week-empty") {
-                Text(
-                    stringResource(R.string.routines_empty_week),
-                    color = ForegroundMuted,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth().padding(24.dp),
-                )
-            }
-        }
-        items(rows, key = { "week-${it.routineId}" }) { row ->
-            ChronosCard(modifier = Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(vertical = 8.dp, horizontal = 4.dp)) {
-                    Text(row.label, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(horizontal = 8.dp))
-                    Row {
-                        days.forEach { day ->
-                            WeekCell(row.label, day, row.byDay[day].orEmpty(), today, Modifier.weight(1f), onOpenDay)
-                        }
-                    }
-                }
-            }
-        }
+        item(key = "week") { WeekTable(days, today, calendar.occurrences, onOpenDay) }
     } else {
         item(key = "month") { MonthGrid(days, anchor, today, calendar.occurrences, onOpenDay) }
     }
@@ -218,18 +201,73 @@ private fun CompletionCard(summary: CompletionSummary) {
     }
 }
 
+private val NAME_WEIGHT = 2.9f
+private val CELL_MIN_HEIGHT = 44.dp
+
+// Same layout as on the web: routines as rows, the days as columns
 @Composable
-private fun WeekDaysHeader(days: List<String>, today: String, onOpenDay: (String) -> Unit) {
+private fun WeekTable(
+    days: List<String>,
+    today: String,
+    occurrences: List<OccurrenceDto>,
+    onOpenDay: (String) -> Unit,
+) {
     val locale = currentLocale()
-    Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp)) {
-        days.forEachIndexed { index, day ->
-            Column(
-                Modifier.weight(1f).clip(RoundedCornerShape(8.dp)).clickable { onOpenDay(day) }.padding(vertical = 4.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                val color = if (day == today) AccentOrange else ForegroundMuted
-                Text(weekdayName(index + 1, locale, TextStyle.NARROW), style = MaterialTheme.typography.labelSmall, color = color)
-                Text(LocalDate.parse(day).dayOfMonth.toString(), style = MaterialTheme.typography.bodyMedium, color = color)
+    val rows = weekRows(occurrences)
+    // Tints today's column from the header down to the last row
+    fun Modifier.todayColumn(day: String) =
+        if (day == today) background(AccentOrange.copy(alpha = 0.12f)) else this
+
+    ChronosCard(modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(horizontal = 4.dp)) {
+            Row(Modifier.height(IntrinsicSize.Min)) {
+                Spacer(Modifier.weight(NAME_WEIGHT))
+                days.forEachIndexed { index, day ->
+                    Column(
+                        Modifier.weight(1f).todayColumn(day).clickable { onOpenDay(day) }.padding(vertical = 8.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        val color = if (day == today) AccentOrange else ForegroundMuted
+                        Text(weekdayName(index + 1, locale, TextStyle.NARROW), style = MaterialTheme.typography.labelSmall, color = color)
+                        Text(LocalDate.parse(day).dayOfMonth.toString(), style = MaterialTheme.typography.bodyMedium, color = color)
+                    }
+                }
+            }
+            rows.forEach { row ->
+                HorizontalDivider(color = BorderColor)
+                Row(Modifier.height(IntrinsicSize.Min)) {
+                    Box(
+                        Modifier.weight(NAME_WEIGHT).fillMaxHeight().padding(horizontal = 6.dp, vertical = 8.dp),
+                        contentAlignment = Alignment.CenterStart,
+                    ) {
+                        Text(
+                            row.label,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = ForegroundMain,
+                            maxLines = 3,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    days.forEach { day ->
+                        WeekCell(
+                            row.label,
+                            day,
+                            row.byDay[day].orEmpty(),
+                            today,
+                            Modifier.weight(1f).fillMaxHeight().todayColumn(day),
+                            onOpenDay,
+                        )
+                    }
+                }
+            }
+            if (rows.isEmpty()) {
+                HorizontalDivider(color = BorderColor)
+                Text(
+                    stringResource(R.string.routines_empty_week),
+                    color = ForegroundMuted,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth().padding(24.dp),
+                )
             }
         }
     }
@@ -259,11 +297,10 @@ private fun WeekCell(
         occurrences.map { statusLabel(it.status) }).joinToString(", ")
     Column(
         modifier
-            .heightIn(min = 40.dp)
-            .clip(RoundedCornerShape(8.dp))
+            .heightIn(min = CELL_MIN_HEIGHT)
             .clickable(enabled = occurrences.isNotEmpty()) { onOpenDay(day) }
             .then(if (occurrences.isEmpty()) Modifier else Modifier.semantics { contentDescription = description })
-            .padding(vertical = 4.dp),
+            .padding(vertical = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
     ) {
@@ -273,21 +310,43 @@ private fun WeekCell(
 
 @Composable
 private fun OccurrenceMark(occurrence: OccurrenceDto, today: String) {
-    val size = Modifier.size(20.dp)
+    val size = Modifier.size(22.dp)
     when (occurrence.status) {
         "done" -> Box(size.background(AccentOrange, CircleShape), contentAlignment = Alignment.Center) {
-            Icon(Icons.Default.Check, null, tint = ForegroundMain, modifier = Modifier.size(14.dp))
+            Icon(Icons.Default.Check, null, tint = ForegroundMain, modifier = Modifier.size(15.dp))
         }
-        "excused" -> Box(size.background(AccentOrange.copy(alpha = 0.25f), CircleShape), contentAlignment = Alignment.Center) {
+        "excused" -> Box(
+            size.background(AccentOrange.copy(alpha = 0.35f), CircleShape).border(1.dp, AccentOrange, CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
             Icon(Icons.Default.VerifiedUser, null, tint = ForegroundMain, modifier = Modifier.size(13.dp))
         }
-        "skipped" -> Icon(Icons.Default.SkipNext, null, tint = ForegroundMuted, modifier = size)
-        "snoozed" -> Icon(Icons.Default.Schedule, null, tint = ForegroundMuted, modifier = size)
-        else -> Box(
-            size
-                // Fainter for what is still to come, or doesn't count
-                .alpha(if (occurrence.optional || occurrence.day > today) 0.4f else 1f)
-                .border(2.dp, ForegroundMuted.copy(alpha = 0.6f), CircleShape),
+        "skipped" -> Icon(Icons.Default.SkipNext, null, tint = ForegroundMain.copy(alpha = 0.7f), modifier = size)
+        "snoozed" -> Icon(Icons.Default.Schedule, null, tint = AccentOrange, modifier = size)
+        // Not answered: dashed, bright when it can be answered, dimmer when it
+        // is still to come or doesn't count
+        else -> DashedCircle(
+            color = if (occurrence.optional || occurrence.day > today) {
+                ForegroundMain.copy(alpha = 0.35f)
+            } else {
+                ForegroundMain.copy(alpha = 0.8f)
+            },
+            modifier = size,
+        )
+    }
+}
+
+@Composable
+private fun DashedCircle(color: Color, modifier: Modifier) {
+    Canvas(modifier) {
+        val width = 2.dp.toPx()
+        val radius = (size.minDimension - width) / 2
+        // Eight dashes spread evenly, so none is cut where the circle closes
+        val segment = (2 * Math.PI * radius / 8).toFloat()
+        drawCircle(
+            color = color,
+            radius = radius,
+            style = Stroke(width, pathEffect = PathEffect.dashPathEffect(floatArrayOf(segment * 0.6f, segment * 0.4f))),
         )
     }
 }

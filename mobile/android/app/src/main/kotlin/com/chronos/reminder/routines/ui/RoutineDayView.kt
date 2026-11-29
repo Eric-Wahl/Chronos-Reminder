@@ -1,10 +1,13 @@
 package com.chronos.reminder.routines.ui
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -15,19 +18,23 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.Undo
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.LightMode
-import androidx.compose.material.icons.filled.RadioButtonUnchecked
 import androidx.compose.material.icons.filled.Restaurant
+import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.VerifiedUser
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.DropdownMenu
@@ -35,6 +42,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -45,17 +53,21 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.chronos.reminder.R
 import com.chronos.reminder.core.ui.components.ChronosCard
 import com.chronos.reminder.core.ui.components.ChronosTextField
 import com.chronos.reminder.core.ui.theme.AccentOrange
 import com.chronos.reminder.core.ui.theme.BackgroundCard
+import com.chronos.reminder.core.ui.theme.CornerRadius
+import com.chronos.reminder.core.ui.theme.ForegroundMain
 import com.chronos.reminder.core.ui.theme.ForegroundMuted
 import com.chronos.reminder.routines.data.ExceptionQuotaDto
 import com.chronos.reminder.routines.data.OccurrenceDto
@@ -217,58 +229,73 @@ private fun OccurrenceCard(
         if (occurrence.optional) stringResource(R.string.routines_optional) else null,
     ).joinToString(" · ")
 
+    val isDone = occurrence.status == "done"
     ChronosCard(modifier = Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(horizontal = 4.dp, vertical = 4.dp)) {
+        Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                IconButton(
-                    onClick = { answer(if (occurrence.isOpen) "done" else "pending") },
-                    enabled = enabled,
-                ) {
+                // Open occurrences have their buttons below; the icon only tells
+                // how an answered one was answered
+                if (!occurrence.isOpen) {
                     val (icon, tint) = when (occurrence.status) {
                         "done" -> Icons.Default.CheckCircle to AccentOrange
                         "excused" -> Icons.Default.VerifiedUser to ForegroundMuted
-                        "skipped" -> Icons.Default.SkipNext to ForegroundMuted
-                        else -> Icons.Default.RadioButtonUnchecked to ForegroundMuted
+                        else -> Icons.Default.SkipNext to ForegroundMuted
                     }
-                    Icon(
-                        icon,
-                        stringResource(if (occurrence.isOpen) R.string.routines_done else R.string.routines_undo),
-                        tint = tint,
-                    )
+                    Icon(icon, null, tint = tint, modifier = Modifier.size(24.dp))
+                    Spacer(Modifier.width(10.dp))
                 }
-                Column(Modifier.weight(1f).padding(vertical = 6.dp)) {
+                Column(Modifier.weight(1f)) {
                     Text(
                         "${occurrence.icon} ${occurrence.name}".trim(),
                         style = MaterialTheme.typography.bodyLarge.copy(
-                            textDecoration = if (occurrence.status == "done") TextDecoration.LineThrough else TextDecoration.None,
+                            textDecoration = if (isDone) TextDecoration.LineThrough else TextDecoration.None,
                         ),
-                        color = if (occurrence.status == "done") ForegroundMuted else MaterialTheme.colorScheme.onBackground,
+                        color = if (isDone) ForegroundMuted else MaterialTheme.colorScheme.onBackground,
                     )
                     if (details.isNotEmpty()) {
                         Text(details, style = MaterialTheme.typography.labelSmall, color = ForegroundMuted)
                     }
                 }
                 if (!occurrence.isOpen && occurrence.editable) {
-                    IconButton(onClick = { answer("pending") }, enabled = enabled) {
-                        Icon(Icons.AutoMirrored.Filled.Undo, stringResource(R.string.routines_undo), tint = ForegroundMuted)
-                    }
+                    Spacer(Modifier.width(8.dp))
+                    AnswerButton(
+                        label = stringResource(R.string.routines_undo),
+                        icon = Icons.AutoMirrored.Filled.Undo,
+                        onClick = { answer("pending") },
+                        enabled = enabled,
+                    )
                 }
             }
             if (occurrence.isOpen && occurrence.editable) {
                 Row(
-                    Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.End,
-                    verticalAlignment = Alignment.CenterVertically,
+                    Modifier.fillMaxWidth().padding(top = 4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    TextButton(onClick = { answer("skipped") }, enabled = enabled) {
-                        Text(stringResource(R.string.routines_skip), color = ForegroundMuted)
-                    }
+                    AnswerButton(
+                        label = stringResource(R.string.routines_done),
+                        icon = Icons.Default.Check,
+                        onClick = { answer("done") },
+                        enabled = enabled,
+                        primary = true,
+                        modifier = Modifier.weight(1f),
+                    )
+                    AnswerButton(
+                        label = stringResource(R.string.routines_skip),
+                        icon = Icons.Default.SkipNext,
+                        onClick = { answer("skipped") },
+                        enabled = enabled,
+                        modifier = Modifier.weight(1f),
+                    )
                     if (canSnooze(occurrence, data.today, data.snoozeChoices.isNotEmpty())) {
                         var menuOpen by remember { mutableStateOf(false) }
-                        Box {
-                            TextButton(onClick = { menuOpen = true }, enabled = enabled) {
-                                Text(stringResource(R.string.routines_later), color = ForegroundMuted)
-                            }
+                        Box(Modifier.weight(1f)) {
+                            AnswerButton(
+                                label = stringResource(R.string.routines_later),
+                                icon = Icons.Default.Schedule,
+                                onClick = { menuOpen = true },
+                                enabled = enabled,
+                                modifier = Modifier.fillMaxWidth(),
+                            )
                             DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                                 data.snoozeChoices.forEach { choice ->
                                     DropdownMenuItem(
@@ -282,12 +309,51 @@ private fun OccurrenceCard(
                             }
                         }
                     }
-                    TextButton(onClick = { answer("done") }, enabled = enabled) {
-                        Text(stringResource(R.string.routines_done), color = AccentOrange)
-                    }
                 }
             }
         }
+    }
+}
+
+// An outlined button, filled with the accent for the main answer
+@Composable
+private fun AnswerButton(
+    label: String,
+    icon: ImageVector,
+    onClick: () -> Unit,
+    enabled: Boolean,
+    modifier: Modifier = Modifier,
+    primary: Boolean = false,
+) {
+    val content: @Composable RowScope.() -> Unit = {
+        Icon(icon, null, modifier = Modifier.size(16.dp))
+        Spacer(Modifier.width(4.dp))
+        Text(label, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+    val shape = RoundedCornerShape(CornerRadius)
+    val sized = modifier.height(36.dp)
+    val padding = PaddingValues(horizontal = 8.dp)
+    if (primary) {
+        Button(
+            onClick = onClick,
+            enabled = enabled,
+            modifier = sized,
+            shape = shape,
+            contentPadding = padding,
+            colors = ButtonDefaults.buttonColors(containerColor = AccentOrange, contentColor = ForegroundMain),
+            content = content,
+        )
+    } else {
+        OutlinedButton(
+            onClick = onClick,
+            enabled = enabled,
+            modifier = sized,
+            shape = shape,
+            contentPadding = padding,
+            border = BorderStroke(1.dp, ForegroundMuted.copy(alpha = if (enabled) 0.7f else 0.3f)),
+            colors = ButtonDefaults.outlinedButtonColors(contentColor = ForegroundMain),
+            content = content,
+        )
     }
 }
 
