@@ -23,6 +23,12 @@ export const useChangelogParser = () => {
 
 All notable changes to this project will be documented in this file.
 
+## [1.4.1] - 10/12/2026
+
+### Fixes
+
+- The logout button in the website's top bar now says "Logout" next to its icon: the icon alone could be mistaken for a login button.
+
 ## [1.4.0] - 29/11/2026
 
 ### Major additions

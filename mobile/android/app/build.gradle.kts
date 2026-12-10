@@ -34,8 +34,8 @@ android {
         applicationId = "com.chronos.reminder"
         minSdk = 31
         targetSdk = 36
-        versionCode = 16
-        versionName = "1.4.0"
+        versionCode = 17
+        versionName = "1.4.1"
 
         testInstrumentationRunner = "com.chronos.reminder.HiltTestRunner"
 

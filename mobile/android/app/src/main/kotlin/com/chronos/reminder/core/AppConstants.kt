@@ -5,7 +5,7 @@ package com.chronos.reminder.core
 
 object AppConstants {
 
-    const val VERSION = "1.4.0"
+    const val VERSION = "1.4.1"
 
     object Urls {
         const val WEB_APP        = "https://chronosrmd.com"

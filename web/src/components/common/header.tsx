@@ -169,9 +169,10 @@ export function Header() {
                     onClick={handleLogout}
                     disabled={isLoading}
                     variant="ghost"
-                    className="text-foreground dark:text-white hover:text-red-600 dark:hover:text-red-400 hover:bg-red-400/10 transition-colors hidden sm:flex"
+                    className="text-foreground dark:text-white hover:text-red-600 dark:hover:text-red-400 hover:bg-red-400/10 transition-colors hidden sm:flex gap-2 border"
                   >
                     <LogOut className="w-4 h-4" />
+                    {t("header.logout")}
                   </Button>
                 ) : (
                   <>
